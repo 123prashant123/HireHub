@@ -1,8 +1,8 @@
 import express from "express";
 
-const app = express();
+const app = express();   //The express() function creates an Express application instance.
 
-app.use(express.json());   //The express() function creates an Express application instance.
+app.use(express.json());   
 
 app.get("/api/health", (req, res) => {
     res.status(200).json({
