@@ -1,3 +1,5 @@
+import bcrypt from "bcryptjs";
+import generateToken from "../utils/generateToken.js";
 import User from "../models/user.js";
 
 export const registerUser = async (req, res) => {
@@ -95,4 +97,93 @@ export const registerUser = async (req, res) => {
             message: "Internal server error"
         });
     }
+};
+
+
+
+export const loginUser = async (req, res) => {
+    try {
+        // Extract login credentials
+        const { email, password } = req.body;
+
+        // Validate required fields
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required"
+            });
+        }
+
+        // Normalize email
+        const normalizedEmail = email.trim().toLowerCase();
+
+        // Find user and explicitly retrieve password
+        const user = await User.findOne({
+            email: normalizedEmail
+        }).select("+password");
+
+        // Check whether user exists
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        // Verify password
+        const isPasswordMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isPasswordMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        // Generate JWT
+        const token = generateToken(user._id);
+
+        // Send successful response
+        return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error("Login Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+// Get authenticated user's profile
+export const getMe = (req, res) => {
+    return res.status(200).json({
+        success: true,
+        user: {
+            id: req.user._id,
+            name: req.user.name,
+            email: req.user.email,
+            role: req.user.role
+        }
+    });
 };
