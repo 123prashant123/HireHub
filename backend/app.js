@@ -1,20 +1,23 @@
 import express from "express";
 import authRoutes from "./routes/authRoutes.js";
+import jobRoutes from "./routes/jobRoutes.js";
 
-const app = express();   //The express() function creates an Express application instance.
+const app = express();
 
-app.use(express.json());   
+app.use(express.json());
 
-
-// Authentication routes
-app.use("/api/auth", authRoutes);
-
-
+// Health check API
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
         message: "HireHub API is running"
     });
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
+
+// Job routes
+app.use("/api/jobs", jobRoutes);
 
 export default app;
