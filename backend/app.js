@@ -1,6 +1,7 @@
 import express from "express";
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
 
 const app = express();
 
@@ -19,5 +20,8 @@ app.use("/api/auth", authRoutes);
 
 // Job routes
 app.use("/api/jobs", jobRoutes);
+
+//application routes
+app.use("/api/applications", applicationRoutes);
 
 export default app;

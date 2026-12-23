@@ -90,9 +90,11 @@ export const createJob = async (req, res) => {
 
 export const getAllJobs = async (req, res) => {
     try {
-        const jobs = await Job.find()
-            .populate("createdBy", "name")
-            .sort({ createdAt: -1 });
+        const jobs = await Job.find({
+            isDeleted: { $ne: true }
+        })
+           .populate("createdBy", "name")
+           .sort({ createdAt: -1 });
 
         return res.status(200).json({
             success: true,
@@ -125,8 +127,11 @@ export const getJobById = async (req, res) => {
         }
 
         // Find job by ID
-        const job = await Job.findById(id)
-            .populate("createdBy", "name");
+        const job = await Job.findOne({
+            _id: id,
+           isDeleted: { $ne: true }
+         })
+        .populate("createdBy", "name");
 
         // Check whether job exists
         if (!job) {
@@ -165,7 +170,10 @@ export const updateJob = async (req, res) => {
         }
 
         // Find the job
-        const job = await Job.findById(id);
+        const job = await Job.findOne({
+          _id: id,
+          isDeleted: { $ne: true }
+        });
 
         if (!job) {
             return res.status(404).json({
@@ -278,7 +286,10 @@ export const deleteJob = async (req, res) => {
         }
 
         // Find the job
-        const job = await Job.findById(id);
+        const job = await Job.findOne({
+          _id: id,
+          isDeleted: { $ne: true }
+         });
 
         if (!job) {
             return res.status(404).json({
@@ -295,8 +306,9 @@ export const deleteJob = async (req, res) => {
             });
         }
 
-        // Delete the job
-        await job.deleteOne();
+          //soft deletion
+          job.isDeleted = true;
+          await job.save();
 
         return res.status(200).json({
             success: true,
@@ -305,6 +317,70 @@ export const deleteJob = async (req, res) => {
 
     } catch (error) {
         console.error("Delete Job Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+
+
+export const getMyJobs = async (req, res) => {
+    try {
+        const jobs = await Job.find({
+            createdBy: req.user._id,
+            isDeleted: { $ne: true }
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: jobs.length,
+            jobs
+        });
+
+    } catch (error) {
+        console.error("Get My Jobs Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+
+
+
+export const getAllReceivedApplications = async (req, res) => {
+    try {
+        const jobs = await Job.find({
+            createdBy: req.user._id
+        }).select("_id");
+
+        const jobIds = jobs.map(job => job._id);
+
+        const applications = await Application.find({
+            job: { $in: jobIds }
+        })
+        .populate("applicant", "name email")
+        .populate("job", "title company location")
+        .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: applications.length,
+            applications
+        });
+
+    } catch (error) {
+        console.error(
+            "Get All Received Applications Error:",
+            error.message
+        );
 
         return res.status(500).json({
             success: false,
